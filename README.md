@@ -1,5 +1,8 @@
 # RuangKas — Anggaran Rumah Tangga
 
+[![make.fun · best-household-budget-site-20261126-1457](https://make.fun/badge/best-household-budget-site-20261126-1457.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![rank](https://make.fun/badge/best-household-budget-site-20261126-1457/Kh43t/ruangkas-budget/rank.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
+[![reward](https://make.fun/badge/best-household-budget-site-20261126-1457/Kh43t/ruangkas-budget/reward.svg)](https://make.fun/bounty/best-household-budget-site-20261126-1457?utm_source=github&utm_medium=readme&utm_campaign=best-household-budget-site-20261126-1457)
 [![make.fun](https://img.shields.io/badge/make.fun-best--household--budget--site--20261126--1457-16a34a)](https://make.fun/c/best-household-budget-site-20261126-1457)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 

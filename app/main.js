@@ -14,11 +14,41 @@ import { dashboardView, transactionsView, budgetView, goalsView, reportView, sou
 
 const app = document.getElementById('app');
 
+// Keadaan (state) hidup di penyimpanan lokal peramban, jadi perubahan
+// pengguna tetap ada saat halaman dimuat ulang; memuat ulang tanpa
+// perubahan apa pun tetap menampilkan data contoh awal dari data.js.
+const LS_KEY = 'ruangkas-v1';
+
+function loadStored() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved.transactions) || typeof saved.budgets !== 'object' || !Array.isArray(saved.goals)) return null;
+    return saved;
+  } catch (err) {
+    return null;
+  }
+}
+
+function saveStored() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      transactions: state.transactions,
+      budgets: state.budgets,
+      goals: state.goals,
+    }));
+  } catch (err) {
+    // Penyimpanan lokal penuh atau dimatikan: situs tetap jalan di memori.
+  }
+}
+
 // Salinan data contoh yang bisa diubah pengguna selama sesi berjalan.
+const stored = loadStored();
 const state = {
-  transactions: TRANSACTIONS.map((t) => ({ ...t })),
-  budgets: { ...BUDGETS },
-  goals: GOALS.map((g) => ({ ...g })),
+  transactions: stored ? stored.transactions : TRANSACTIONS.map((t) => ({ ...t })),
+  budgets: stored ? stored.budgets : { ...BUDGETS },
+  goals: stored ? stored.goals : GOALS.map((g) => ({ ...g })),
   txFilter: { month: 'all', type: 'all', cat: 'all', q: '', sort: 'date-desc' },
   editingTx: null,
 };
@@ -61,6 +91,7 @@ function render() {
   }
   document.title = title;
   app.innerHTML = html;
+  saveStored();
   window.scrollTo(0, 0);
   window.__shotReady = true;
 }
@@ -124,6 +155,13 @@ app.addEventListener('click', (event) => {
     if (form) form.scrollIntoView({ block: 'start' });
   } else if (action === 'cancel-edit') {
     state.editingTx = null;
+    render();
+  } else if (action === 'reset-data') {
+    state.transactions = TRANSACTIONS.map((t) => ({ ...t }));
+    state.budgets = { ...BUDGETS };
+    state.goals = GOALS.map((g) => ({ ...g }));
+    state.editingTx = null;
+    state.txFilter = { month: 'all', type: 'all', cat: 'all', q: '', sort: 'date-desc' };
     render();
   }
 });

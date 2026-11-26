@@ -196,7 +196,7 @@ export function transactionsView(state) {
         ${edit ? '<button class="btn ghost" type="button" data-action="cancel-edit">Batal</button>' : ''}
       </div>
     </form>
-    <p class="hint">Data hanya tersimpan di halaman ini selama dibuka (contoh). Muat ulang halaman mengembalikan data contoh awal.</p>
+    <p class="hint">Perubahan tersimpan di peramban ini (penyimpanan lokal), jadi tetap ada saat halaman dimuat ulang. <button type="button" class="btn-mini" data-action="reset-data">Pulihkan data contoh</button></p>
   </section>
 
   <section class="card">
@@ -372,7 +372,7 @@ export function sourcesView() {
   <section class="card">
     <h2>1. Data contoh: Keluarga Wijaya</h2>
     <p>Rumah tangga fiktif beranggotakan 4 orang di Jakarta. Semua transaksi, anggaran, dan target tabungan adalah <strong>contoh yang realistis</strong>, dibuat untuk menunjukkan cara kerja situs ini — bukan data survei, bukan data siapa pun. Jumlah tiap bulan dijaga konsisten: total transaksi sama dengan ringkasan bulanannya (mis. November 2026: pemasukan Rp15.500.000, pengeluaran Rp10.940.000).</p>
-    <p>Angka-angka contoh boleh diubah: tambah, ubah, atau hapus transaksi di halaman Transaksi, ubah anggaran di halaman Anggaran, dan tambah dana ke target di halaman Tabungan. Perubahan hanya berlaku selama halaman ini dibuka.</p>
+    <p>Angka-angka contoh boleh diubah: tambah, ubah, atau hapus transaksi di halaman Transaksi, ubah anggaran di halaman Anggaran, dan tambah dana ke target di halaman Tabungan. Perubahan tersimpan di penyimpanan lokal peramban ini; tombol "Pulihkan data contoh" di halaman Transaksi mengembalikan angka awal.</p>
   </section>
   <section class="card">
     <h2>2. Data resmi: BPS (Badan Pusat Statistik)</h2>
@@ -400,7 +400,7 @@ export function sourcesView() {
       <li>Semua grafik digambar sebagai SVG dari angka di atas — tidak ada library grafik.</li>
       <li>Persentase dihitung dari angka yang ditampilkan; pembulatan bisa membuat jumlahnya 99,9% atau 100,1%.</li>
       <li>Situs ini bukan penasihat keuangan berlisensi. Tips hemat di Beranda adalah saran umum.</li>
-      <li>Tidak ada data yang dikirim ke mana pun: situs ini statis, tanpa jaringan, dan perubahan hanya tersimpan selama halaman dibuka.</li>
+      <li>Tidak ada data yang dikirim ke mana pun: situs ini statis, tanpa jaringan; perubahan tersimpan di penyimpanan lokal peramban ini dan tidak pernah meninggalkan perangkat.</li>
     </ul>
   </section>`;
 }

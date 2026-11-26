@@ -39,8 +39,9 @@ node serve.ts   # http://localhost:8080
 ```
 
 atau buka `app/index.html` langsung — situs ini tidak memuat apa pun dari
-internet. Perubahan (tambah/ubah transaksi, anggaran, tabungan) hanya
-berlaku selama halaman dibuka; muat ulang mengembalikan data contoh awal.
+internet. Perubahan (tambah/ubah transaksi, anggaran, tabungan) tersimpan
+di penyimpanan lokal peramban; tombol "Pulihkan data contoh" di halaman
+Transaksi mengembalikan data contoh awal.
 
 ## Menyerahkan (program/v1)
 

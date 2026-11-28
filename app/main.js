@@ -1,22 +1,35 @@
-// RuangKas — router hash dan semua aksi pengguna.
-//   #/            Beranda (ringkasan bulan berjalan)
+// RuangKas v2 — router hash dan semua aksi pengguna.
+//   #/            Beranda (dasbor komando bulan berjalan)
 //   #/transaksi   daftar + tambah/ubah/hapus transaksi, filter & urutkan
-//   #/anggaran    anggaran per kategori, bisa diubah
+//   #/anggaran    anggaran per kategori (amplop), bisa diubah
 //   #/tabungan    target tabungan, tambah dana & target baru
-//   #/laporan     ringkasan enam bulan + banding BPS
+//   #/laporan     ringkasan enam bulan + 50/30/20 + banding BPS
 //   #/sumber      sumber data & metode
 //
-// Keadaan (state) hidup di memori selama halaman dibuka; memuat ulang
-// halaman mengembalikan data contoh awal dari data.js.
+// Keadaan (state) hidup di penyimpanan lokal peramban, jadi perubahan
+// pengguna tetap ada saat halaman dimuat ulang; memuat ulang tanpa
+// perubahan apa pun tetap menampilkan data contoh awal dari data.js.
+//
+// Parameter `?scroll=<id>` di URL (mis. ?scroll=daftar) menggulir ke
+// bagian itu sekali setelah render pertama — dipakai untuk tangkapan
+// layar yang menunjukkan bagian bawah halaman.
 
-import { TRANSACTIONS, BUDGETS, GOALS, HOUSEHOLD } from './data.js';
+import { TRANSACTIONS, BUDGETS, GOALS } from './data.js';
 import { dashboardView, transactionsView, budgetView, goalsView, reportView, sourcesView, notFoundView } from './views.js';
 
 const app = document.getElementById('app');
 
-// Keadaan (state) hidup di penyimpanan lokal peramban, jadi perubahan
-// pengguna tetap ada saat halaman dimuat ulang; memuat ulang tanpa
-// perubahan apa pun tetap menampilkan data contoh awal dari data.js.
+// Rute: hash -> [perender, judul dokumen]. Satu tabel supaya menambah
+// halaman baru berarti menambah satu baris, bukan satu cabang if lagi.
+const ROUTES = [
+  { match: (h) => h === '#/' || h === '', render: (s) => dashboardView(s), title: 'RuangKas — Anggaran Rumah Tangga' },
+  { match: (h) => h.startsWith('#/transaksi'), render: (s) => transactionsView(s), title: 'Transaksi | RuangKas' },
+  { match: (h) => h.startsWith('#/anggaran'), render: (s) => budgetView(s), title: 'Anggaran | RuangKas' },
+  { match: (h) => h.startsWith('#/tabungan'), render: (s) => goalsView(s), title: 'Tabungan & Target | RuangKas' },
+  { match: (h) => h.startsWith('#/laporan'), render: (s) => reportView(s), title: 'Laporan | RuangKas' },
+  { match: (h) => h.startsWith('#/sumber'), render: () => sourcesView(), title: 'Sumber & Metode | RuangKas' },
+];
+
 const LS_KEY = 'ruangkas-v1';
 
 function loadStored() {
@@ -60,81 +73,84 @@ function nextTxId() {
   return 'u' + txSeq;
 }
 
+function markNav(hash) {
+  document.querySelectorAll('.nav a').forEach((a) => {
+    a.classList.toggle('active', a.getAttribute('href') === hash || (hash === '#/' && a.getAttribute('href') === '#/'));
+  });
+}
+
+let scrolled = false;
+
 function render() {
   window.__shotReady = false;
   const hash = location.hash || '#/';
-  const navLinks = document.querySelectorAll('.nav a');
-  navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === hash || (hash === '#/' && a.getAttribute('href') === '#/')));
-  let html;
-  let title;
-  if (hash === '#/' || hash === '') {
-    html = dashboardView(state);
-    title = 'RuangKas — Anggaran Rumah Tangga';
-  } else if (hash.startsWith('#/transaksi')) {
-    html = transactionsView(state);
-    title = 'Transaksi | RuangKas';
-  } else if (hash.startsWith('#/anggaran')) {
-    html = budgetView(state);
-    title = 'Anggaran | RuangKas';
-  } else if (hash.startsWith('#/tabungan')) {
-    html = goalsView(state);
-    title = 'Tabungan & Target | RuangKas';
-  } else if (hash.startsWith('#/laporan')) {
-    html = reportView(state);
-    title = 'Laporan | RuangKas';
-  } else if (hash.startsWith('#/sumber')) {
-    html = sourcesView();
-    title = 'Sumber & Metode | RuangKas';
+  markNav(hash);
+  const route = ROUTES.find((r) => r.match(hash)) || null;
+  if (route) {
+    document.title = route.title;
+    app.innerHTML = route.render(state);
   } else {
-    html = notFoundView();
-    title = 'Tidak ditemukan | RuangKas';
+    document.title = 'Tidak ditemukan | RuangKas';
+    app.innerHTML = notFoundView();
   }
-  document.title = title;
-  app.innerHTML = html;
   saveStored();
-  window.scrollTo(0, 0);
+  if (!scrolled) {
+    scrolled = true;
+    const target = new URLSearchParams(location.search).get('scroll');
+    const el = target ? document.getElementById(target) : null;
+    if (el) el.scrollIntoView({ block: 'start' });
+    else window.scrollTo(0, 0);
+  } else {
+    window.scrollTo(0, 0);
+  }
   window.__shotReady = true;
 }
 
-// ---- Aksi transaksi ----
-function submitTxForm(form) {
+// ---- Formulir transaksi: baca, validasi, simpan ----
+function readTxForm(form) {
   const data = new FormData(form);
   const amount = Math.round(Number(data.get('amount')));
-  const date = String(data.get('date'));
-  const desc = String(data.get('desc')).trim();
-  const cat = String(data.get('cat'));
-  const type = String(data.get('type'));
-  if (!date || !desc || !amount || amount <= 0) return;
+  const tx = {
+    date: String(data.get('date')),
+    desc: String(data.get('desc')).trim(),
+    place: String(data.get('place') || '').trim(),
+    cat: String(data.get('cat')),
+    type: String(data.get('type')),
+    amount,
+  };
+  if (!tx.date || !tx.desc || !amount || amount <= 0) return null;
+  return tx;
+}
+
+function submitTxForm(form) {
+  const tx = readTxForm(form);
+  if (!tx) return;
   if (state.editingTx) {
-    const tx = state.transactions.find((t) => t.id === state.editingTx);
-    if (tx) {
-      tx.date = date;
-      tx.desc = desc;
-      tx.cat = cat;
-      tx.type = type;
-      tx.amount = amount;
-    }
+    const old = state.transactions.find((t) => t.id === state.editingTx);
+    if (old) Object.assign(old, tx);
     state.editingTx = null;
   } else {
-    state.transactions.push({ id: nextTxId(), date, desc, cat, type, amount });
+    state.transactions.push({ id: nextTxId(), ...tx });
   }
   render();
 }
 
-function applyTxFilter(form) {
+function readTxFilter(form) {
   const data = new FormData(form);
-  state.txFilter = {
+  return {
     month: String(data.get('month')),
     type: String(data.get('type')),
     cat: String(data.get('cat')),
     q: String(data.get('q') || ''),
     sort: String(data.get('sort')),
   };
-  render();
+}
+
+function refocusSearch(pos) {
   const q = document.querySelector('#tx-filter input[name="q"]');
   if (q) {
     q.focus();
-    q.setSelectionRange(q.value.length, q.value.length);
+    q.setSelectionRange(pos, pos);
   }
 }
 
@@ -200,6 +216,7 @@ app.addEventListener('submit', (event) => {
         desc: String(data.get('desc') || '').trim() || 'Target tabungan baru.',
         target,
         saved: Number.isFinite(saved) && saved >= 0 ? saved : 0,
+        monthly: 0,
         color: '#0e7490',
       });
       render();
@@ -209,18 +226,18 @@ app.addEventListener('submit', (event) => {
 
 // Filter transaksi berubah -> terapkan langsung (tanpa tombol).
 app.addEventListener('change', (event) => {
-  if (event.target.closest('#tx-filter')) applyTxFilter(document.getElementById('tx-filter'));
+  if (event.target.closest('#tx-filter')) {
+    state.txFilter = readTxFilter(document.getElementById('tx-filter'));
+    render();
+    refocusSearch(state.txFilter.q.length);
+  }
 });
 app.addEventListener('input', (event) => {
   if (event.target.closest('#tx-filter') && event.target.name === 'q') {
-    state.txFilter.q = event.target.value;
     const pos = event.target.selectionStart;
+    state.txFilter.q = event.target.value;
     render();
-    const q = document.querySelector('#tx-filter input[name="q"]');
-    if (q) {
-      q.focus();
-      q.setSelectionRange(pos, pos);
-    }
+    refocusSearch(pos);
   }
 });
 
